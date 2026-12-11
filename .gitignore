@@ -1,0 +1,16 @@
+# Python
+.venv/
+.venv_win/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+.vite/
+
+# Environment & OS
+.env
+.DS_Store
+Thumbs.db
