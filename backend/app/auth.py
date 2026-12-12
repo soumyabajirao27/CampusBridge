@@ -13,7 +13,13 @@ from sqlalchemy.orm import Session, joinedload
 from .database import get_db
 from .models import User
 
-SECRET_KEY = os.environ.get("CAMPUSBRIDGE_SECRET", "campusbridge-hackathon-demo-secret-key-2026")
+import logging
+_DEFAULT_SECRET = "campusbridge-hackathon-demo-secret-key-2026"
+SECRET_KEY = os.environ.get("CAMPUSBRIDGE_SECRET", _DEFAULT_SECRET)
+if SECRET_KEY == _DEFAULT_SECRET:
+    logging.getLogger("campusbridge.auth").warning(
+        "SECURITY WARNING: CAMPUSBRIDGE_SECRET is not set; using default demo secret."
+    )
 ALGORITHM = "HS256"
 TOKEN_EXPIRE_HOURS = 48
 

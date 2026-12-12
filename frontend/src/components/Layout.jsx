@@ -52,6 +52,7 @@ export default function Layout({ children }) {
         title: 'Triage & Support',
         items: [
           { to: '/', label: 'Home Dashboard', icon: Home },
+          { to: '/get-support', label: 'Get Support', icon: HeartHandshake, badge: 'Guided' },
           { to: '/assistant', label: 'AI Triage Assistant', icon: Bot, badge: 'Track 1' },
           { to: '/ask-privately', label: 'Ask Privately & Track', icon: ShieldCheck },
           { to: '/resources', label: 'Academic Resources', icon: BookOpen },
@@ -134,6 +135,7 @@ export default function Layout({ children }) {
         title: 'Administration',
         items: [
           { to: '/admin-analytics', label: 'Insights & Moderation', icon: BarChart3 },
+          { to: '/triage-lab', label: 'Triage Test Bench', icon: Bot },
           { to: '/staff-dashboard', label: 'Smart Routing Inbox', icon: Inbox },
           { to: '/resources', label: 'Manage Materials', icon: BookOpen },
           { to: '/accounts-desk', label: 'Fee Circulars & Alerts', icon: FileText },

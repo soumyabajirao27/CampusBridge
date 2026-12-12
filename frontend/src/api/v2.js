@@ -1,7 +1,9 @@
+import { getToken } from "./client";
+
 const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function authHeaders() {
-  const token = localStorage.getItem("cb_token");
+  const token = getToken();
   return {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -42,4 +44,10 @@ export const v2Api = {
   resolveAlert: (id) => req(`/api/v2/alerts/${id}/resolve`, { method: "POST" }),
   predictiveAnalytics: () => req("/api/v2/analytics/predictive"),
   auditLogs: () => req("/api/v2/audit-logs"),
+  supportMap: () => req("/api/v2/support-map"),
+  analyzeTriage: (text, preferred_lang = null) =>
+    req("/api/v2/triage/analyze", { method: "POST", body: JSON.stringify({ text, preferred_lang }) }),
+  submitCheckIn: (caseId, outcome, note = "") =>
+    req(`/api/v2/cases/${caseId}/check-in`, { method: "POST", body: JSON.stringify({ outcome, note }) }),
+  runTriageLab: () => req("/api/v2/triage-lab"),
 };

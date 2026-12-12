@@ -11,9 +11,11 @@ import CommunityPage from './pages/CommunityPage';
 import DashboardPage from './pages/DashboardPage';
 import EventsPage from './pages/EventsPage';
 import ExperiencesPage from './pages/ExperiencesPage';
+import GetSupportPage from './pages/GetSupportPage';
 import LoginPage from './pages/LoginPage';
 import ResourcesPage from './pages/ResourcesPage';
 import StaffDashboardPage from './pages/StaffDashboardPage';
+import TriageLabPage from './pages/TriageLabPage';
 import WellbeingPage from './pages/WellbeingPage';
 
 function AppRoutes() {
@@ -47,6 +49,7 @@ function AppRoutes() {
     <Layout>
       <Routes>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/get-support" element={isStudentOrMentor ? <GetSupportPage /> : <Navigate to="/" replace />} />
         <Route path="/assistant" element={isStudentOrMentor ? <AssistantPage /> : <Navigate to="/" replace />} />
         <Route path="/ask-privately" element={isStudentOrMentor ? <AskPrivatelyPage /> : <Navigate to="/" replace />} />
         <Route path="/resources" element={canManageMaterials ? <ResourcesPage /> : <Navigate to="/" replace />} />
@@ -58,6 +61,7 @@ function AppRoutes() {
         <Route path="/experiences" element={isStudentOrMentor ? <ExperiencesPage /> : <Navigate to="/" replace />} />
         <Route path="/staff-dashboard" element={isStaffOps ? <StaffDashboardPage /> : <Navigate to="/" replace />} />
         <Route path="/admin-analytics" element={canViewInsights ? <AdminAnalyticsPage /> : <Navigate to="/" replace />} />
+        <Route path="/triage-lab" element={isStaffOps ? <TriageLabPage /> : <Navigate to="/" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

@@ -23,7 +23,10 @@ def chat_with_assistant(
 
 
 @router.get("/knowledge")
-def list_knowledge_docs(db: Session = Depends(get_db)):
+def list_knowledge_docs(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     docs = db.query(KnowledgeDoc).order_by(KnowledgeDoc.id).all()
     return [
         {

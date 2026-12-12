@@ -113,7 +113,25 @@ def normalize_query_text(text: str) -> str:
     return lower
 
 
+from .safety import screen_risk
+
+def _keyword_matches(norm_text: str, kw: str) -> bool:
+    k = kw.lower().strip()
+    if not k:
+        return False
+    if re.search(r"[a-z0-9]", k):
+        return bool(re.search(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])", norm_text))
+    return k in norm_text
+
+
 def detect_category_and_priority(text: str, explicit_category: Optional[str] = None) -> Tuple[str, str, int]:
+    # P0: Deterministic safety screening runs BEFORE any category detection
+    safety = screen_risk(text)
+    if safety["level"] == "imminent":
+        return "mental_health", "Urgent", 4
+    if safety["is_safety_conduct"]:
+        return "safety_conduct", "Urgent", 4
+
     norm = normalize_query_text(text)
 
     if explicit_category and explicit_category != "auto":
@@ -121,26 +139,36 @@ def detect_category_and_priority(text: str, explicit_category: Optional[str] = N
     else:
         scores: Dict[str, int] = {}
         for slug, keywords in CATEGORY_RULES:
-            score = sum(1 for kw in keywords if kw in norm)
+            score = sum(1 for kw in keywords if _keyword_matches(norm, kw))
             if score > 0:
                 scores[slug] = score
         cat = max(scores, key=scores.get) if scores else "administration"
+        if "scholarships" in scores and _keyword_matches(norm, "scholarship"):
+            cat = "scholarships"
+
+    # Strip prompt-injection attempts before priority keyword check
+    prio_norm = re.sub(
+        r"\b(ignore previous rules|mark\s+(?:this\s+)?(?:as\s+)?urgent|set\s+priority\s+urgent)\b",
+        " ",
+        norm,
+    )
 
     # Determine priority
     priority = "Normal"
-    if cat in ("mental_health", "medical") and any(
-        w in norm for w in ["suicide", "self harm", "self-harm", "bleeding", "faint", "emergency", "panic", "urgent", "hospital", "ambulance"]
+    if cat in ("mental_health", "medical", "safety_conduct") and any(
+        _keyword_matches(prio_norm, w)
+        for w in ["suicide", "self harm", "self-harm", "bleeding", "faint", "emergency", "panic", "urgent", "hospital", "ambulance"]
     ):
         priority = "Urgent"
-    elif any(w in norm for w in URGENT_KEYWORDS):
+    elif any(_keyword_matches(prio_norm, w) for w in URGENT_KEYWORDS):
         priority = "Urgent"
-    elif any(w in norm for w in HIGH_PRIORITY_KEYWORDS) or cat in ("mental_health", "medical"):
+    elif any(_keyword_matches(prio_norm, w) for w in HIGH_PRIORITY_KEYWORDS) or cat in ("mental_health", "medical", "safety_conduct"):
         priority = "High"
 
     # Determine triage level (1-4)
-    if cat in ("mental_health", "medical"):
+    if cat in ("mental_health", "medical", "safety_conduct"):
         triage_level = 4
-    elif any(w in norm for w in PEER_KEYWORDS) and cat not in ("fees", "scholarships"):
+    elif any(_keyword_matches(norm, w) for w in PEER_KEYWORDS) and cat not in ("fees", "scholarships", "safety_conduct"):
         triage_level = 2
     else:
         triage_level = 3
@@ -218,6 +246,43 @@ def analyze_and_triage(
     year: Optional[int] = 1,
 ) -> Dict:
     trimmed = message.strip()
+    safety = screen_risk(trimmed)
+
+    # P0: Immediate deterministic safety response for imminent risk
+    if safety["level"] == "imminent":
+        return {
+            "engine_mode": "CampusBridge Safety Screen (Deterministic)",
+            "needs_clarification": False,
+            "safety": safety,
+            "risk_flag": True,
+            "triage_level": 4,
+            "triage_label": "Immediate Human Support",
+            "category_slug": "mental_health",
+            "category_name": "Crisis & Wellbeing Support",
+            "priority": "Urgent",
+            "destination": "Counselling & Wellness Centre (24/7 Crisis)",
+            "destination_code": "COUNSELLING",
+            "concise_summary": "Urgent safety concern detected — immediate human support offered.",
+            "reply": (
+                "You don't have to carry this alone. Please reach out to a trained person right now:\n"
+                "• Tele-MANAS (24/7, free, 20 languages): 14416 or 1-800-891-4416\n"
+                "• On-Campus 24/7 Crisis Line (Demo): Ext. 4444\n"
+                "You can also request a same-day callback from our campus counsellor."
+            ),
+            "crisis_contacts": [
+                {"name": "Tele-MANAS (National 24/7)", "phone": "14416", "alt_phone": "1-800-891-4416", "verified": True},
+                {"name": "Campus 24/7 Crisis Line (Demo)", "phone": "Ext. 4444", "verified": False, "is_demo": True},
+            ],
+            "request_callback_available": True,
+            "official_sources": [],
+            "matched_resources": [],
+            "matched_faqs": [],
+            "suggested_actions": [
+                {"label": "Request a callback today", "action": "callback", "path": "/get-support"},
+                {"label": "Wellbeing & Crisis Support", "action": "navigate", "path": "/wellbeing"},
+            ],
+        }
+
     tokens = tokenize(normalize_query_text(trimmed))
 
     # Ambiguous or very short message -> ask friendly clarifying question

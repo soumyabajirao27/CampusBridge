@@ -103,6 +103,7 @@ def seed_database(force_reset: bool = False):
             "hostel": QueryCategory(slug="hostel", name="Hostel & Mess", description="Hostel room maintenance, outpass, Wi-Fi, mess & residential concerns.", default_department_id=depts["HOSTEL"].id, is_sensitive=False),
             "administration": QueryCategory(slug="administration", name="General Administration", description="Bonafide certificates, ID cards, hall tickets, transcripts & office processes.", default_department_id=depts["ADMIN"].id, is_sensitive=False),
             "mental_health": QueryCategory(slug="mental_health", name="Mental Health & Counselling", description="Confidential emotional support, stress, anxiety & counselling requests.", default_department_id=depts["WELLBEING"].id, is_sensitive=True),
+            "safety_conduct": QueryCategory(slug="safety_conduct", name="Safety, Anti-Ragging & Conduct", description="Confidential ragging, harassment, and campus safety complaints routed to Anti-Ragging / ICC.", default_department_id=depts["WELLBEING"].id, is_sensitive=True),
             "medical": QueryCategory(slug="medical", name="Medical & First-Aid Support", description="Campus clinic visits, health emergencies, medical certificates & nurse support.", default_department_id=depts["MEDICAL"].id, is_sensitive=True),
         }
         db.add_all(cats.values())
@@ -682,6 +683,32 @@ def seed_database(force_reset: bool = False):
             Notification(user_id=accounts_off.id, title="Active Fee Query: CB-2026-101", message="Anonymous student waiting for ePass batch-4 reconciliation confirmation.", notif_type="query", link_path="/staff-dashboard"),
             Notification(user_id=dr_meera.id, title="Confidential Check-in: CB-2026-105", message="Student requested private support regarding exam overwhelm.", notif_type="query", link_path="/staff-dashboard"),
         ])
+
+        # 15. Support Map (12 Campus Services)
+        from .models import SupportService
+        import json as _json
+        services_data = [
+            ("counselling", "Counselling Centre", "Students experiencing stress, anxiety, sleep issues, or emotional overwhelm.", "Book via Get Support or Wellbeing page", "Mon-Sat 9:30 AM - 6:00 PM", 5, 21, False, "counselling@campusbridge.edu (Demo)", "Wellness Block, W-102", False, "English, Hindi, Telugu", ["Drop-in listening hour today 4-5 PM (Wellness Block)", "Peer Mentor evening check-in (6-8 PM)", "WHO Doing What Matters self-help guide"]),
+            ("crisis_24x7", "24/7 Crisis Support", "Immediate safety, suicidal thoughts, or severe emotional crisis.", "Call directly or request same-day callback", "24/7", 0, 0, False, "Tele-MANAS 14416 / 1-800-891-4416 | Campus Demo Ext. 4444", "24/7 Helpline & Wellness Block", True, "English, Hindi, Telugu (20 languages on Tele-MANAS)", []),
+            ("medical", "Medical Centre", "Physical illness, injuries, fainting, fever, or urgent medical care.", "Walk in or submit urgent medical ticket", "24/7 Walk-In", 0, 0, False, "medical@campusbridge.edu | Demo Ext. 4100", "Health Centre, Ground Floor", True, "English, Hindi", []),
+            ("scholarship", "Scholarship Cell", "Post-matric scholarships, MahaDBT/ePass delays, renewal & biometric holds.", "Submit via Get Support or visit Counter 2", "Mon-Fri 10:00 AM - 5:00 PM", 2, 1, False, "scholarships@campusbridge.edu (Demo)", "Admin Block, Counter 2", False, "English, Hindi", []),
+            ("accounts", "Accounts and Fees", "Tuition/hostel fee deadlines, late fine waivers, receipts, and installments.", "Submit via Get Support or visit Accounts Desk", "Mon-Fri 10:00 AM - 4:30 PM", 2, 1, False, "accounts@campusbridge.edu (Demo)", "Admin Block, Counter 1", False, "English, Hindi", []),
+            ("hostel", "Hostel Office", "Room allotment, hostel fees, maintenance, mess, and roommate issues.", "Submit via Get Support or contact Warden", "Mon-Sat 9:00 AM - 6:00 PM", 1, 1, False, "hostel@campusbridge.edu (Demo)", "Hostel Block A, Ground Floor", False, "English, Hindi", []),
+            ("academics", "Academic Advisor / HOD", "Attendance, assignment extensions, lab/course doubts, and academic standing.", "Submit via Get Support or meet Department Coordinator", "Mon-Fri 9:30 AM - 5:00 PM", 2, 2, False, "cse.hod@campusbridge.edu (Demo)", "Academic Block, Room 204", False, "English, Hindi", []),
+            ("exam_cell", "Examination Cell", "Hall tickets, exam schedules, backlog registration, and revaluation.", "Submit via Get Support or visit Exam Cell", "Mon-Fri 10:00 AM - 5:00 PM", 2, 1, False, "exams@campusbridge.edu (Demo)", "Admin Block, Room 108", False, "English, Hindi", []),
+            ("safety_conduct", "Anti-Ragging / Internal Complaints", "Ragging, harassment, bullying, stalking, or campus safety concerns.", "Confidential report via Get Support or National Helpline", "24/7 Confidential", 0, 0, False, "National Anti-Ragging Helpline: 1800-180-5522 | icc@campusbridge.edu (Demo)", "Dean of Student Affairs Office", True, "English, Hindi", []),
+            ("disability", "Disability Support", "Academic accommodations, extra exam time, and accessible facilities.", "Submit via Get Support", "Mon-Fri 10:00 AM - 5:00 PM", 3, 2, False, "support@campusbridge.edu (Demo)", "Student Welfare Wing, Room 105", False, "English, Hindi", []),
+            ("peer_mentors", "Peer Mentors", "Non-sensitive fresher guidance, study tips, and campus orientation.", "Ask Seniors or Peer Mentor drop-in", "Mon-Sat 5:00 PM - 8:00 PM", 1, 1, False, "Ask Seniors Portal (Demo)", "Student Activity Centre", False, "English, Hindi, Telugu", []),
+            ("student_welfare", "Student Welfare Dean / Navigator", "Complex multi-department issues or unresolved grievances (SGRC).", "Request Student Support Navigator", "Mon-Fri 10:00 AM - 5:30 PM", 2, 2, False, "dean.welfare@campusbridge.edu (Demo)", "Admin Block, Room 301", False, "English, Hindi", []),
+        ]
+        for slug, name, who, how, hrs, typ_w, cur_w, ref, chan, loc, crisis, langs, interim in services_data:
+            db.add(SupportService(
+                slug=slug, name=name, who_it_is_for=who, how_to_access=how,
+                hours=hrs, typical_wait_days=typ_w, current_wait_days=cur_w,
+                referral_needed=ref, contact_channel=chan, location=loc,
+                is_crisis=crisis, languages=langs,
+                interim_options_json=_json.dumps(interim), is_demo_data=True,
+            ))
 
         db.commit()
     finally:

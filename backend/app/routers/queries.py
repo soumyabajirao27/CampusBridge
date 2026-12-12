@@ -122,6 +122,8 @@ def _can_staff_view_query(user: User, q: Query) -> bool:
     cat_slug = q.category.slug if q.category else ""
 
     if role == "counsellor":
+        if user.department and user.department.code == "MEDICAL":
+            return cat_slug == "medical" or q.assigned_to_id == user.id
         return cat_slug == "mental_health"
     if role == "staff":
         if cat_slug in ("mental_health", "medical"):
@@ -136,6 +138,8 @@ def _can_staff_view_query(user: User, q: Query) -> bool:
         # Admin oversees service health, but mental health/medical details remain restricted to counsellors
         return cat_slug not in ("mental_health", "medical")
     if role == "mentor":
+        if cat_slug in ("safety_conduct", "mental_health", "medical"):
+            return False
         return q.triage_level == 2 and not is_sensitive
     return False
 
@@ -143,7 +147,7 @@ def _can_staff_view_query(user: User, q: Query) -> bool:
 def _serialize_query(q: Query, viewer: User) -> dict:
     is_owner = q.student_id == viewer.id
     hide_identity = q.is_anonymous and not q.identity_revealed and not is_owner
-    student_display = q.student.anon_alias if hide_identity else q.student.full_name
+    student_display = f"Campus Member #{q.ticket_code}" if hide_identity else q.student.full_name
     student_meta = (
         "Verified Campus Member (Identity Protected)"
         if hide_identity
@@ -265,19 +269,28 @@ def create_query(
     if not category:
         category = db.query(QueryCategory).first()
 
-    priority = payload.priority if payload.priority in ("Normal", "High", "Urgent") else detected_priority
-    # Safety override: urgent mental/medical keywords stay Urgent
-    if detected_priority == "Urgent":
-        priority = "Urgent"
+    # P0: Server-controlled priority for students (ignore client-supplied priority)
+    if current_user.role.name == "student":
+        priority = detected_priority
+    else:
+        priority = payload.priority if payload.priority in ("Normal", "High", "Urgent") else detected_priority
+        if detected_priority == "Urgent":
+            priority = "Urgent"
 
     dept = category.default_department if category else db.query(Department).first()
 
-    # Auto-assign appropriate handler from routed department
+    # Auto-assign appropriate eligible handler (staff/counsellor only, never student/mentor)
     assignee = None
     if dept:
         assignee = (
             db.query(User)
-            .filter(User.department_id == dept.id, User.id != current_user.id)
+            .join(User.role)
+            .filter(
+                User.department_id == dept.id,
+                User.id != current_user.id,
+                User.is_active == True,
+                User.role.has(name="staff") | User.role.has(name="counsellor"),
+            )
             .first()
         )
 
@@ -486,6 +499,17 @@ def update_query_status(
     if payload.priority in ("Normal", "High", "Urgent"):
         q.priority = payload.priority
     if payload.assigned_to_id:
+        target_user = (
+            db.query(User)
+            .join(User.role)
+            .filter(User.id == payload.assigned_to_id, User.is_active == True)
+            .first()
+        )
+        if not target_user or target_user.role.name not in ("staff", "counsellor"):
+            raise HTTPException(
+                status_code=400,
+                detail="Assignee must be an active staff member or counsellor.",
+            )
         q.assigned_to_id = payload.assigned_to_id
     elif not q.assigned_to_id:
         q.assigned_to_id = current_user.id
@@ -528,6 +552,28 @@ def add_query_response(
     is_owner = q.student_id == current_user.id
     if not is_owner and not _can_staff_view_query(current_user, q):
         raise HTTPException(status_code=403, detail="Not authorised to reply to this query.")
+
+    if is_owner:
+        from ..safety import screen_risk
+        reply_risk = screen_risk(payload.message)
+        if reply_risk["level"] == "imminent":
+            q.priority = "Urgent"
+            q.triage_level = 4
+            mh_cat = db.query(QueryCategory).filter(QueryCategory.slug == "mental_health").first()
+            if mh_cat:
+                q.category_id = mh_cat.id
+                q.routed_department_id = mh_cat.default_department_id
+            counsellors = db.query(User).join(User.role).filter(User.role.has(name="counsellor"), User.is_active == True).all()
+            for c in counsellors:
+                db.add(
+                    Notification(
+                        user_id=c.id,
+                        title=f"Urgent Safety Alert: {q.ticket_code}",
+                        message="A student reply triggered an immediate safety screen.",
+                        notif_type="escalation",
+                        link_path="/wellbeing",
+                    )
+                )
 
     resp = QueryResponse(
         query_id=q.id,

@@ -579,3 +579,23 @@ class CaseAttachment(Base):
     extracted_fields_json = Column(Text, default="{}")
     confirmed_by_student = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class SupportService(Base):
+    __tablename__ = "support_services"
+
+    id = Column(Integer, primary_key=True, index=True)
+    slug = Column(String(60), unique=True, nullable=False)
+    name = Column(String(120), nullable=False)
+    who_it_is_for = Column(Text, default="")
+    how_to_access = Column(Text, default="")
+    hours = Column(String(120), default="")
+    typical_wait_days = Column(Integer, default=1)
+    current_wait_days = Column(Integer, default=1)
+    referral_needed = Column(Boolean, default=False)
+    contact_channel = Column(String(150), default="")
+    location = Column(String(150), default="")
+    is_crisis = Column(Boolean, default=False)
+    languages = Column(String(120), default="English, Hindi")
+    interim_options_json = Column(Text, default="[]")
+    is_demo_data = Column(Boolean, default=True)
