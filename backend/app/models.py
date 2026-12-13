@@ -118,30 +118,6 @@ class Query(Base):
     escalated_at = Column(DateTime, nullable=True)
     escalation_reason = Column(String(250), default="")
     escalated_to_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    # Phase 1-3 upgrades
-    severity = Column(String(20), default="Moderate")  # Low, Moderate, High, Critical
-    urgency = Column(String(20), default="Medium")  # Low, Medium, High, Immediate
-    routing_level = Column(String(30), default="L3_Department")  # L1_SelfService, L2_Peer, L3_Department, L4_Emergency_Human
-    priority_rationale = Column(Text, default="")
-    response_due_at = Column(DateTime, nullable=True)
-    resolution_due_at = Column(DateTime, nullable=True)
-    first_responded_at = Column(DateTime, nullable=True)
-    sla_paused_at = Column(DateTime, nullable=True)
-    sla_paused_seconds = Column(Integer, default=0)
-    sla_status = Column(String(20), default="on_track")  # on_track, at_risk, breached, paused, met
-    reopened_count = Column(Integer, default=0)
-    reopen_reason = Column(Text, default="")
-    language = Column(String(10), default="en")
-    original_text = Column(Text, default="")
-    translated_text = Column(Text, default="")
-    detected_intent = Column(String(80), default="")
-    ai_confidence = Column(Float, default=0.0)
-    ai_reasoning = Column(Text, default="")
-    missing_info = Column(Text, default="")
-    recommended_action = Column(Text, default="")
-    requires_human_review = Column(Boolean, default=False)
-    parent_incident_id = Column(Integer, nullable=True)
-    is_cross_department = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -162,7 +138,6 @@ class QueryResponse(Base):
     responder_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     message = Column(Text, nullable=False)
     is_official = Column(Boolean, default=True)
-    is_internal_note = Column(Boolean, default=False)
     attachment_label = Column(String(150), default="")
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -456,126 +431,3 @@ class OfficeChecklist(Base):
     tips = Column(Text, default="")
     updated_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-
-class AuditLog(Base):
-    __tablename__ = "audit_logs"
-
-    id = Column(Integer, primary_key=True, index=True)
-    actor_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    action = Column(String(80), nullable=False)
-    target_type = Column(String(50), nullable=False)
-    target_id = Column(Integer, nullable=True)
-    details = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-    actor = relationship("User")
-
-
-class SLAPolicy(Base):
-    __tablename__ = "sla_policies"
-
-    id = Column(Integer, primary_key=True, index=True)
-    department_id = Column(Integer, ForeignKey("departments.id"), nullable=True)
-    priority = Column(String(20), nullable=False)  # Normal, High, Urgent
-    response_hours = Column(Integer, nullable=False, default=8)
-    resolution_hours = Column(Integer, nullable=False, default=48)
-    business_hours_only = Column(Boolean, default=True)
-    escalation_role = Column(String(30), default="admin")
-
-    department = relationship("Department")
-
-
-class EscalationHistory(Base):
-    __tablename__ = "escalation_history"
-
-    id = Column(Integer, primary_key=True, index=True)
-    query_id = Column(Integer, ForeignKey("queries.id"), nullable=False)
-    event_type = Column(String(40), nullable=False)  # sla_breach, manual_escalation, supervisor_alert
-    reason = Column(Text, default="")
-    escalated_from_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    escalated_to_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    is_simulated_clock = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-
-class AssignmentHistory(Base):
-    __tablename__ = "assignment_history"
-
-    id = Column(Integer, primary_key=True, index=True)
-    query_id = Column(Integer, ForeignKey("queries.id"), nullable=False)
-    from_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    to_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    assigned_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    reason = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-
-class IncidentCluster(Base):
-    __tablename__ = "incident_clusters"
-
-    id = Column(Integer, primary_key=True, index=True)
-    title = Column(String(200), nullable=False)
-    category_slug = Column(String(50), nullable=False)
-    department_id = Column(Integer, ForeignKey("departments.id"), nullable=True)
-    affected_location = Column(String(120), default="Campus-wide")
-    status = Column(String(30), default="detected")  # detected, confirmed, resolved, rejected
-    report_count = Column(Integer, default=1)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-
-class CampusAlert(Base):
-    __tablename__ = "campus_alerts"
-
-    id = Column(Integer, primary_key=True, index=True)
-    title = Column(String(200), nullable=False)
-    message = Column(Text, nullable=False)
-    affected_locations = Column(String(200), default="Campus-wide")
-    severity = Column(String(20), default="High")
-    status = Column(String(20), default="active")  # active, resolved
-    incident_cluster_id = Column(Integer, ForeignKey("incident_clusters.id"), nullable=True)
-    created_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    resolved_at = Column(DateTime, nullable=True)
-
-
-class DepartmentTask(Base):
-    __tablename__ = "department_tasks"
-
-    id = Column(Integer, primary_key=True, index=True)
-    query_id = Column(Integer, ForeignKey("queries.id"), nullable=False)
-    department_id = Column(Integer, ForeignKey("departments.id"), nullable=False)
-    assigned_to_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    title = Column(String(200), nullable=False)
-    status = Column(String(30), default="pending")  # pending, in_progress, completed
-    notes = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-
-class TriageCorrection(Base):
-    __tablename__ = "triage_corrections"
-
-    id = Column(Integer, primary_key=True, index=True)
-    query_id = Column(Integer, ForeignKey("queries.id"), nullable=False)
-    staff_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    original_category = Column(String(50), default="")
-    corrected_category = Column(String(50), default="")
-    original_priority = Column(String(20), default="")
-    corrected_priority = Column(String(20), default="")
-    reason = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-
-class CaseAttachment(Base):
-    __tablename__ = "case_attachments"
-
-    id = Column(Integer, primary_key=True, index=True)
-    query_id = Column(Integer, ForeignKey("queries.id"), nullable=False)
-    uploaded_by_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    filename = Column(String(200), nullable=False)
-    content_type = Column(String(80), default="application/octet-stream")
-    extracted_fields_json = Column(Text, default="{}")
-    confirmed_by_student = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)

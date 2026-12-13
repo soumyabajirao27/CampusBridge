@@ -12,18 +12,15 @@ from .routers import (
     events,
     feedback,
     notifications,
-    platform,
     queries,
     resources,
     wellbeing,
 )
-from .database import run_migrations
 from .seed import seed_database
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    run_migrations()
     seed_database(force_reset=False)
     yield
 
@@ -55,7 +52,6 @@ app.include_router(events.router)
 app.include_router(feedback.router)
 app.include_router(notifications.router)
 app.include_router(admin.router)
-app.include_router(platform.router)
 
 
 @app.get("/api/health")
