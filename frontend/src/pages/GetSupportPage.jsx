@@ -76,12 +76,12 @@ export default function GetSupportPage() {
   const loadContext = async () => {
     try {
       const [smap, mine, stats] = await Promise.all([
-        api.getSupportMap(),
-        api.getMyQueries(),
+        api.getSupportMap().catch(() => []),
+        api.getMyQueries().catch(() => []),
         api.getSupportMapStats().catch(() => null),
       ]);
-      setSupportMap(smap);
-      setMyQueries(mine);
+      if (Array.isArray(smap)) setSupportMap(smap);
+      if (Array.isArray(mine)) setMyQueries(mine);
       if (stats) setWeeklyStats(stats);
       if (mine.length > 0 && !activeTicket) {
         setActiveTicket(mine[0]);
