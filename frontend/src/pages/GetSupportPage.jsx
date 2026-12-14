@@ -25,6 +25,7 @@ import {
 import { api } from '../api/client';
 import HelperFlow from '../components/HelperFlow';
 import QuickExitButton from '../components/QuickExitButton';
+import SafetyNetLine from '../components/SafetyNetLine';
 import { PriorityBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 
@@ -34,6 +35,9 @@ const HUMAN_STATUS_STEPS = [
   "Someone's been in touch",
   'How did it go?',
 ];
+
+const ARJUN_SAMPLE =
+  "My attendance is 68% and the exam form deadline is next week. My mentor sent me to the HOD, the HOD said Exam Cell, and the Exam Cell wants a new letter. I've explained this three times and nobody tells me who decides.";
 
 const PRIYA_SAMPLE =
   "My scholarship hasn't been credited for 2 months, hostel fees are due this week, and I haven't been sleeping from stress.";
@@ -60,8 +64,9 @@ export default function GetSupportPage() {
   const [sharedServiceIds, setSharedServiceIds] = useState([]);
   const [editableSummary, setEditableSummary] = useState('');
   const [contactPref, setContactPref] = useState('portal');
-  const [isAnonymous, setIsAnonymous] = useState(true);
+  const [isAnonymous, setIsAnonymous] = useState(false); // Default OFF (Anonymity First toggle)
   const [submitting, setSubmitting] = useState(false);
+  const [weeklyStats, setWeeklyStats] = useState(null);
 
   // Active status & check-in list
   const [myQueries, setMyQueries] = useState([]);
@@ -70,9 +75,14 @@ export default function GetSupportPage() {
 
   const loadContext = async () => {
     try {
-      const [smap, mine] = await Promise.all([api.getSupportMap(), api.getMyQueries()]);
+      const [smap, mine, stats] = await Promise.all([
+        api.getSupportMap(),
+        api.getMyQueries(),
+        api.getSupportMapStats().catch(() => null),
+      ]);
       setSupportMap(smap);
       setMyQueries(mine);
+      if (stats) setWeeklyStats(stats);
       if (mine.length > 0 && !activeTicket) {
         setActiveTicket(mine[0]);
       } else if (activeTicket) {
@@ -149,14 +159,24 @@ export default function GetSupportPage() {
         triage?.routes?.find((r) => r.service_id === selectedPrimaryId)?.reason_plain ||
         (primarySvc ? `Matched to ${primarySvc.name}` : 'Guided student support');
 
+      const trimmedMessage = message.trim();
+      const trimmedSummary = editableSummary.trim();
+      const safeDescription =
+        trimmedMessage.length >= 2
+          ? trimmedMessage
+          : trimmedSummary || 'Requested support via Get Support.';
+      const safeTitle = urgentCallback
+        ? 'Immediate wellbeing callback requested'
+        : safeDescription.slice(0, 120) || 'Support request';
+
       const created = await api.createQuery({
-        title: urgentCallback
-          ? 'Immediate wellbeing callback requested'
-          : (message.trim().slice(0, 120) || 'Support request'),
-        description: message.trim() || 'Requested immediate wellbeing callback.',
+        title: safeTitle,
+        description: urgentCallback
+          ? (trimmedMessage || 'Requested immediate wellbeing callback.')
+          : safeDescription,
         approved_summary: urgentCallback
           ? 'Urgent wellbeing check-in requested. Student asked for a callback today.'
-          : editableSummary.trim(),
+          : trimmedSummary,
         contact_preference: urgentCallback ? 'phone_callback' : contactPref,
         shared_service_ids: sharedServiceIds,
         primary_service_id: selectedPrimaryId,
@@ -332,6 +352,68 @@ export default function GetSupportPage() {
               </div>
             </div>
 
+            {/* Anonymity First Toggle (Step 1, default OFF) */}
+            <div
+              className={`rounded-2xl border p-4 transition ${
+                isAnonymous ? 'border-teal-300 bg-teal-50/70' : 'border-slate-200 bg-slate-50'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  {isAnonymous ? (
+                    <EyeOff className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4 text-slate-700" aria-hidden="true" />
+                  )}
+                  <span className="text-xs font-extrabold text-navy-900">Ask anonymously</span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isAnonymous}
+                  aria-label="Ask anonymously toggle"
+                  onClick={() => setIsAnonymous((v) => !v)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+                    isAnonymous ? 'bg-teal-600' : 'bg-slate-300'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
+                      isAnonymous ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+              <p className="mt-1.5 text-xs text-slate-700">
+                {isAnonymous
+                  ? 'Staff will see a one-time private alias (e.g. Anon-#4A9C) instead of your name.'
+                  : 'Staff will see your name and branch/year so they can address you directly and follow up faster.'}
+              </p>
+            </div>
+
+            {/* Visible Follow-Through Weekly Stats Strip */}
+            {weeklyStats && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-teal-800">
+                  {weeklyStats.label}
+                </div>
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="rounded-xl bg-slate-50 p-2.5">
+                    <div className="text-lg font-extrabold text-navy-900">{weeklyStats.requests_answered}</div>
+                    <div className="text-[11px] text-slate-600">Requests answered</div>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-2.5">
+                    <div className="text-lg font-extrabold text-teal-700">{weeklyStats.median_first_reply_hours}h</div>
+                    <div className="text-[11px] text-slate-600">Median first reply</div>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-2.5">
+                    <div className="text-lg font-extrabold text-emerald-700">{weeklyStats.within_promise_pct}%</div>
+                    <div className="text-[11px] text-slate-600">Within promise</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
@@ -388,13 +470,22 @@ export default function GetSupportPage() {
         <div className="glass-card p-6 space-y-5 max-w-3xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-extrabold text-navy-900">Tell us what&apos;s going on</h2>
-            <button
-              type="button"
-              onClick={() => setMessage(PRIYA_SAMPLE)}
-              className="rounded-xl border border-teal-300 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
-            >
-              Load Priya Demo Scenario
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setMessage(ARJUN_SAMPLE)}
+                className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-900 hover:bg-sky-100"
+              >
+                Load Arjun Demo Scenario
+              </button>
+              <button
+                type="button"
+                onClick={() => setMessage(PRIYA_SAMPLE)}
+                className="rounded-xl border border-teal-300 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
+              >
+                Load Priya Demo Scenario
+              </button>
+            </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">
@@ -547,6 +638,17 @@ export default function GetSupportPage() {
               {triage.emergency_panel.out_of_hours_alternative && (
                 <div className="rounded-xl bg-white border border-amber-200 p-3.5 text-xs text-slate-800">
                   <strong>Out-of-hours care:</strong> {triage.emergency_panel.out_of_hours_alternative}
+                </div>
+              )}
+
+              {triage.crisis_contacts?.length > 0 && (
+                <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                  {triage.crisis_contacts.map((c) => (
+                    <div key={c.name} className="rounded-xl bg-white border border-rose-200 p-3">
+                      <div className="font-bold text-navy-900">{c.name}</div>
+                      <div className="font-extrabold text-rose-700 mt-0.5">{c.phone}</div>
+                    </div>
+                  ))}
                 </div>
               )}
 
@@ -744,7 +846,9 @@ export default function GetSupportPage() {
                       }}
                       className="input-field max-w-md"
                     >
-                      {supportMap.map((s) => (
+                      {supportMap
+                        .filter((s) => s.slug !== 'medical_centre')
+                        .map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name} ({s.hours})
                         </option>
@@ -762,6 +866,8 @@ export default function GetSupportPage() {
                   </button>
                 </div>
               )}
+
+              <SafetyNetLine />
             </div>
           )}
         </div>
@@ -920,6 +1026,7 @@ export default function GetSupportPage() {
               </div>
             )}
           </div>
+          <SafetyNetLine className="lg:col-span-12" />
         </div>
       )}
 
@@ -984,6 +1091,14 @@ export default function GetSupportPage() {
                     <p className="text-xs text-slate-600 mt-0.5">
                       Matched to <strong>{activeTicket.primary_service?.name || activeTicket.routed_department?.name}</strong>
                       {activeTicket.secondary_service && ` + ${activeTicket.secondary_service.name}`}
+                      {activeTicket.redirect_count > 0 && ` · Transferred ${activeTicket.redirect_count}x (history preserved)`}
+                    </p>
+                    <p className="text-xs text-navy-900 mt-1">
+                      <strong>Current owner:</strong>{' '}
+                      {activeTicket.owner_name
+                        ? `${activeTicket.owner_name} (${activeTicket.owner_role})`
+                        : activeTicket.owner_unassigned_label ||
+                          `Unassigned – Navigator will assign by ${activeTicket.first_contact_promise_label || 'next working day'}`}
                     </p>
                   </div>
 
@@ -1031,7 +1146,9 @@ export default function GetSupportPage() {
                       className="input-field py-1 text-xs w-auto"
                     >
                       <option value="">Switch route...</option>
-                      {supportMap.map((s) => (
+                      {supportMap
+                        .filter((s) => s.slug !== 'medical_centre')
+                        .map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name}
                         </option>
@@ -1040,14 +1157,37 @@ export default function GetSupportPage() {
                   </div>
                 </div>
 
-                {/* Updates */}
+                {/* Visible Timeline of Office Actions & Updates */}
                 <div className="space-y-2">
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                    Messages &amp; Updates ({activeTicket.responses?.length || 0})
+                    Timeline of Office Actions ({(activeTicket.responses?.length || 0) + 1})
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs flex items-center justify-between gap-2">
+                    <span>
+                      <strong>Request received</strong> · Matched to{' '}
+                      {activeTicket.primary_service?.name || activeTicket.routed_department?.name}
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      {new Date(activeTicket.created_at).toLocaleString()}
+                    </span>
                   </div>
                   {activeTicket.responses?.map((r) => (
-                    <div key={r.id} className="rounded-xl border border-teal-200 bg-teal-50/40 p-3 text-xs">
-                      <div className="font-bold text-navy-900">{r.responder_name}</div>
+                    <div
+                      key={r.id}
+                      className={`rounded-xl border p-3 text-xs ${
+                        (r.attachment_label || '').startsWith('Transfer #')
+                          ? 'border-indigo-200 bg-indigo-50/60'
+                          : 'border-teal-200 bg-teal-50/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-navy-900">
+                          {r.responder_name} ({r.responder_role})
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                          {new Date(r.created_at).toLocaleString()}
+                        </span>
+                      </div>
                       <p className="mt-1 text-slate-800">{r.message}</p>
                     </div>
                   ))}
@@ -1128,6 +1268,7 @@ export default function GetSupportPage() {
               </div>
             )}
           </div>
+          <SafetyNetLine className="lg:col-span-12" />
         </div>
       )}
     </div>
