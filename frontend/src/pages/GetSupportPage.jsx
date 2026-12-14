@@ -414,6 +414,26 @@ export default function GetSupportPage() {
               </div>
             )}
 
+            <div className="space-y-2 pt-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                THIS WEEK (DEMO DATA)
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="text-2xl font-extrabold text-navy-900">32</div>
+                  <div className="text-xs font-medium text-slate-500 mt-0.5">Requests answered</div>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="text-2xl font-extrabold text-navy-900">6h</div>
+                  <div className="text-xs font-medium text-slate-500 mt-0.5">Median first reply</div>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="text-2xl font-extrabold text-navy-900">84%</div>
+                  <div className="text-xs font-medium text-slate-500 mt-0.5">Within promise</div>
+                </div>
+              </div>
+            </div>
+
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
