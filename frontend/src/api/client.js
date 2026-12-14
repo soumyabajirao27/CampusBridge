@@ -1,4 +1,9 @@
+
 const TOKEN_KEY = 'campusbridge_token';
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || ''
+).replace(/\/$/, '');
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
@@ -18,11 +23,12 @@ async function request(path, options = {}) {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
+
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers,
   });
@@ -37,6 +43,7 @@ async function request(path, options = {}) {
     }
     throw new Error(message);
   }
+
   return res.json();
 }
 
