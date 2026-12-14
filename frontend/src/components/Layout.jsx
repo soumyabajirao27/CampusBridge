@@ -377,17 +377,17 @@ export default function Layout({ children }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-end gap-2 min-w-0">
               {(role === 'student' || role === 'mentor') && <QuickExitButton />}
               {/* Demo Persona Switcher */}
-              <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+              <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 min-w-0 max-w-[180px] sm:max-w-none">
                 <UserCheck className="h-3.5 w-3.5 text-teal-600 shrink-0" aria-hidden="true" />
                 <select
                   aria-label="Quick Demo Role Switcher"
                   disabled={switching}
                   value=""
                   onChange={handlePersonaChange}
-                  className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer"
+                  className="w-full min-w-0 truncate bg-transparent text-xs font-semibold text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer"
                 >
                   <option value="">Switch Demo Role ({user?.role_display})</option>
                   {PERSONAS.map((p) => (
