@@ -158,13 +158,15 @@ export default function SupportNavigatorPage() {
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setSimulateOffline((v) => !v)}
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
-            >
-              {simulateOffline ? 'Demo: Switch to Online View' : 'Demo: Preview Offline State'}
-            </button>
+            {import.meta.env.VITE_DEMO_MODE === 'true' && (
+              <button
+                type="button"
+                onClick={() => setSimulateOffline((v) => !v)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+              >
+                {simulateOffline ? 'Demo: Switch to Online View' : 'Demo: Preview Offline State'}
+              </button>
+            )}
           </div>
 
           <div className="text-xs text-slate-700 flex flex-wrap items-center gap-4">

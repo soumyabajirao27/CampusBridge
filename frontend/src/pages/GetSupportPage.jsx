@@ -1199,14 +1199,16 @@ export default function GetSupportPage() {
                     <div className="text-sm font-extrabold text-navy-900">
                       Follow-up Check-In: Did you get the help you needed?
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleFastForwardCheckIn}
-                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-bold text-indigo-800 hover:bg-indigo-50"
-                    >
-                      <FastForward className="h-3 w-3" aria-hidden="true" />
-                      Demo: Fast-forward 3 days
-                    </button>
+                    {import.meta.env.VITE_DEMO_MODE === 'true' && (
+                      <button
+                        type="button"
+                        onClick={handleFastForwardCheckIn}
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-bold text-indigo-800 hover:bg-indigo-50"
+                      >
+                        <FastForward className="h-3 w-3" aria-hidden="true" />
+                        Demo: Fast-forward 3 days
+                      </button>
+                    )}
                   </div>
 
                   {activeTicket.checkin_due_at && new Date(activeTicket.checkin_due_at) <= new Date() && (

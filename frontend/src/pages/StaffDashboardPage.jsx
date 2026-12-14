@@ -362,7 +362,7 @@ export default function StaffDashboardPage() {
                       {selectedQuery.first_contact_promise_label ||
                         `Promise: ${selectedQuery.sla_hours}h`} · Open {selectedQuery.hours_open}h
                     </span>
-                    {!selectedQuery.is_escalated && selectedQuery.status !== 'resolved' && (
+                    {import.meta.env.VITE_DEMO_MODE === 'true' && !selectedQuery.is_escalated && selectedQuery.status !== 'resolved' && (
                       <button
                         type="button"
                         onClick={() => handleSimulateOverdue(selectedQuery.id)}

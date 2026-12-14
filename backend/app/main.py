@@ -24,6 +24,13 @@ from .seed import seed_database
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from sqlalchemy import text
+    from .database import engine
+    with engine.connect() as conn:
+        cols = [row[1] for row in conn.execute(text("PRAGMA table_info(queries)")).fetchall()]
+        if cols and "redirect_count" not in cols:
+            conn.execute(text("ALTER TABLE queries ADD COLUMN redirect_count INTEGER DEFAULT 0"))
+            conn.commit()
     seed_database(force_reset=False)
     yield
 

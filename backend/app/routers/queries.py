@@ -735,6 +735,9 @@ def simulate_ticket_overdue(
     db: Session = Depends(get_db),
 ):
     """Demo helper: ages an open ticket past its SLA/promise and runs auto-escalation immediately."""
+    import os
+    if os.getenv("CAMPUSBRIDGE_DEMO_MODE", "false").lower() != "true":
+        raise HTTPException(status_code=403, detail="Demo simulation controls are disabled.")
     if current_user.role.name not in ("admin", "staff", "counsellor"):
         raise HTTPException(status_code=403, detail="Staff or Admin role required.")
     q = db.query(Query).filter(Query.id == query_id).first()
@@ -1061,6 +1064,9 @@ def fast_forward_checkin_demo(
     db: Session = Depends(get_db),
 ):
     """Demo helper: fast-forwards 3-day check-in window and posts an automated check-in follow-up message."""
+    import os
+    if os.getenv("CAMPUSBRIDGE_DEMO_MODE", "false").lower() != "true":
+        raise HTTPException(status_code=403, detail="Demo simulation controls are disabled.")
     q = (
         db.query(Query)
         .options(joinedload(Query.responses), joinedload(Query.routed_department))

@@ -572,14 +572,16 @@ export default function HelperFlow({ onStartOwnSupport, onClose }) {
                 >
                   {reminderSent ? 'Reminder Set ✓' : 'Remind me in 2 days'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleRemind2Days(true)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100"
-                >
-                  <FastForward className="h-3 w-3" aria-hidden="true" />
-                  Demo: Fast-forward 2 days
-                </button>
+                {import.meta.env.VITE_DEMO_MODE === 'true' && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemind2Days(true)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100"
+                  >
+                    <FastForward className="h-3 w-3" aria-hidden="true" />
+                    Demo: Fast-forward 2 days
+                  </button>
+                )}
               </div>
             </div>
           </div>
